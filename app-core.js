@@ -6,7 +6,7 @@ const COLLS = 'members photos plans subs sales payments products moves checkins 
 const ROLE_NAMES = { owner: 'Owner', manager: 'Manager', cashier: 'Front desk', trainer: 'Trainer' };
 const METHODS = { cash: 'Cash', card: 'Card', bank: 'Bank transfer', qr: 'QR payment' };
 /* Plan colours follow competition weight plates */
-const PLATES = { red: '#d4141c', blue: '#1c57b5', yellow: '#f0b400', green: '#1a8a48', black: '#000000', grey: '#9aa1a7' };
+const PLATES = { red: '#ff2f3a', blue: '#3d86ff', yellow: '#ffc21a', green: '#22c06a', black: '#5a5d68', grey: '#b4b8c1' };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /* ---------- small helpers ---------- */
@@ -33,6 +33,18 @@ const ICONS = {
   leads: 'M4 5h16v11H9l-5 4z', sales: 'M5 2h14v20l-3-2-4 2-4-2-3 2zM9 8h6M9 13h6', drawer: 'M3 7h18v12H3zM3 12h18M9 15h6M7 7V3h10v4', expenses: 'M12 3v14M6 12l6 6 6-6M4 21h16', reports: 'M4 21V10M10 21V3M16 21v-8M22 21H2', plans: 'M2 12h20M5 7v10M8 4v16M16 4v16M19 7v10', stock: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
   lockers: 'M5 3h14v18H5zM9 7h6M9 10h6M15 15v2', equipment: 'M14 6a4 4 0 015-3l-3 3 2 2 3-3a4 4 0 01-5 5l-9 10-3-3 10-9z', staff: 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21v-3q0-3 4-3h8q4 0 4 3v3', settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4', more: 'M4 6h16M4 12h16M4 18h16', cam: 'M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 12h10',
 };
+Object.assign(ICONS, { search: 'M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L21 21', add: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21v-2q0-4 4-4h6q2 0 3 1M19 13v8M15 17h8', cash: 'M2 6h20v12H2zM12 15a3 3 0 100-6 3 3 0 000 6zM5 9v.01M19 15v.01', card: 'M2 5h20v14H2zM2 10h20M6 15h4', bank: 'M3 9l9-6 9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18', qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3M21 14v7h-7v-1' });
+/* Little pictures for the Sell screen */
+const ART = {
+  Drinks: '<path d="M19 4h10v6l4 6v26a3 3 0 01-3 3H18a3 3 0 01-3-3V16l4-6z" fill="#7cc4ff"/><path d="M15 23h18v12H15z" fill="#fff"/><path d="M18 4h12v5H18z" fill="#e21f2a"/><path d="M18.5 17v24" stroke="#fff9" stroke-width="2"/>',
+  Supplements: '<path d="M9 15h30v26a4 4 0 01-4 4H13a4 4 0 01-4-4z" fill="#3a3b44"/><path d="M7 5h34v10H7z" fill="#e21f2a"/><path d="M9 22h30v14H9z" fill="#fff"/><path d="M15 29h18M18 25v8M30 25v8" stroke="#17171b" stroke-width="3"/>',
+  Accessories: '<path d="M12 24h24" stroke="#d6d9df" stroke-width="5"/><rect x="4" y="16" width="5" height="16" rx="2" fill="#8d919b"/><rect x="39" y="16" width="5" height="16" rx="2" fill="#8d919b"/><rect x="9" y="10" width="7" height="28" rx="3" fill="#e21f2a"/><rect x="32" y="10" width="7" height="28" rx="3" fill="#e21f2a"/>',
+  Clothing: '<path d="M17 6L4 14l5 10 5-3v22h20V21l5 3 5-10L31 6q-7 6-14 0z" fill="#f2f3f5"/><path d="M19 22l5-6 5 6-5 14z" fill="#e21f2a"/>',
+  Services: '<path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2z" fill="#ffc845"/>',
+  Other: '<path d="M6 15l18-9 18 9v20l-18 9-18-9z" fill="#c9a074"/><path d="M6 15l18 9 18-9M24 24v20" stroke="#7a5a39" stroke-width="2.5" fill="none"/>',
+};
+const art = c => `<svg viewBox="0 0 48 48" aria-hidden="true">${ART[c] || ART.Other}</svg>`;
+const plateArt = (c, t) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${c}"/><circle cx="24" cy="24" r="21" fill="none" stroke="#fff8"/><circle cx="24" cy="24" r="14" fill="#17171b"/><path d="M9 14a18 18 0 0114-8M39 34a18 18 0 01-14 8" stroke="#fffb" stroke-width="2.5" fill="none" stroke-linecap="round"/><text x="24" y="29.5" text-anchor="middle" fill="#fff" font-size="15" font-weight="800">${esc(t)}</text></svg>`;
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 
 /* ---------- data ---------- */
@@ -191,8 +203,8 @@ const tag = st => `<span class="tag ${st.tone}">${esc(st.label)}</span>`;
 function bar(days) {
   const P = [[25, 'red', 62], [20, 'blue', 62], [15, 'yellow', 52], [10, 'green', 44], [5, 'grey', 32], [2, 'black', 25], [1, 'grey', 18]];
   let d = Math.max(0, Math.min(days, 150)), s = [];
-  for (const [n, c, h] of P) while (d >= n) { s.push(`<i style="--p:${PLATES[c]};--h:${h}px"></i>`); d -= n; }
-  return `<div class="bar" role="img" aria-label="${days} days left">${[...s].reverse().join('')}<i class="lock"></i><span></span><i class="lock"></i>${s.join('')}</div>`;
+  for (const [n, c, h] of P) while (d >= n) { s.push(`<i style="--p:${PLATES[c]};--h:${h}px;--n:${s.length}"></i>`); d -= n; }
+  return `<div class="bar" role="img" aria-label="${days} days left">${[...s].reverse().join('').replaceAll('<i ', '<i class="lf" ')}<i class="lock"></i><span></span><i class="lock"></i>${s.join('')}</div>`;
 }
 const empty = (t, btn = '') => `<div class="empty">${t}${btn ? `<div>${btn}</div>` : ''}</div>`;
 const btn = (label, a, v = '', cls = '') => `<button type="button" class="btn ${cls}" data-a="${a}" data-v="${esc(v)}">${label}</button>`;
@@ -201,6 +213,16 @@ function table(cols, rows, { a, id = r => r.id, off } = {}) {
 }
 function toast(t, bad) { const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.textContent = t; $('#toasts').append(d); setTimeout(() => d.remove(), bad ? 6000 : 2800); }
 
+/* Short sounds, so the desk can hear a check-in without looking */
+let quiet = false; try { quiet = localStorage.azQuiet === '1'; } catch {}
+let audio;
+function chime(ok) {
+  if (quiet) return;
+  try {
+    audio ||= new AudioContext(); audio.resume();
+    (ok ? [[660, 0], [990, .11]] : [[220, 0], [165, .16]]).forEach(([f, t]) => { const o = audio.createOscillator(), g = audio.createGain(), a = audio.currentTime + t; o.type = ok ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(.16, a + .015); g.gain.exponentialRampToValueAtTime(.001, a + .32); o.connect(g).connect(audio.destination); o.start(a); o.stop(a + .34); });
+  } catch {}
+}
 const modals = [];
 function modal(title, body, foot = '', opt = {}) {
   const v = document.createElement(opt.form ? 'form' : 'div'); v.className = 'veil'; v.noValidate = false;

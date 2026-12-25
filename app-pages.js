@@ -8,31 +8,53 @@ const HASH = p => DEMO ? '#' + p.replace('/', '-') : '#/' + p;
 const go = p => { if (location.hash === HASH(p)) render(); else location.hash = HASH(p); };
 
 const NAV = [
-  ['home', 'Today', boss], ['desk', 'Check in', sells], ['sell', 'Sell', sells], ['members', 'Members', () => true], ['classes', 'Classes', () => true], ['training', 'Training', () => true, 'plans'], ['leads', 'Enquiries', sells], null,
-  ['sales', 'Sales', sells], ['drawer', 'Cash drawer', sells], ['expenses', 'Expenses', sells], ['reports', 'Reports', boss], null,
-  ['plans', 'Plans', boss], ['stock', 'Stock', sells], ['lockers', 'Lockers', sells], ['equipment', 'Equipment', () => true], ['staff', 'Staff', () => true], ['settings', 'Settings', () => true],
+  ['home', 'Today', boss, 'home', 'Front desk'], ['desk', 'Check in', sells, 'desk', 'Front desk'], ['sell', 'Sell', sells, 'sell', 'Front desk'], ['members', 'Members', () => true, 'members', 'Front desk'], ['classes', 'Classes', () => true, 'classes', 'Front desk'], ['training', 'Training', () => true, 'plans', 'Front desk'], ['leads', 'Enquiries', sells, 'leads', 'Front desk'],
+  ['sales', 'Sales', sells, 'sales', 'Money'], ['drawer', 'Cash drawer', sells, 'drawer', 'Money'], ['expenses', 'Expenses', sells, 'expenses', 'Money'], ['reports', 'Reports', boss, 'reports', 'Money'],
+  ['plans', 'Plans', boss, 'plans', 'Gym'], ['stock', 'Stock', sells, 'stock', 'Gym'], ['lockers', 'Lockers', sells, 'lockers', 'Gym'], ['equipment', 'Equipment', () => true, 'equipment', 'Gym'], ['staff', 'Staff', () => true, 'staff', 'Gym'], ['settings', 'Settings', () => true, 'settings', 'Gym'],
 ];
-const nav = () => NAV.filter((n, i, a) => n ? n[2]() : a.slice(0, i).some(x => x && x[2]()));
+const nav = () => NAV.filter(n => n[2]());
 
 function render() {
   if (!me) return;
   let [p, id] = page();
   const ok = p === 'member' || nav().some(n => n && n[0] === p);
-  if (!ok) { p = nav().find(Boolean)[0]; }
+  if (!ok) { p = nav()[0][0]; }
   const act = document.activeElement, keep = act && act.dataset?.i ? [act.dataset.i, act.selectionStart, act.selectionEnd] : null;
   const old = $('.main'), top = old && render.at === p + id ? [old.scrollTop, scrollY, $('.shop')?.scrollTop, $('.cart')?.scrollTop] : null;
-  render.at = p + id;
+  const fresh = render.at !== p + id; render.at = p + id;
   const here = p === 'member' ? 'members' : p;
   let body; try { body = PAGES[p](id); } catch (e) { console.error(e); body = empty('This page could not be shown. Reload the app.'); }
-  const items = nav().map(n => n ? `<button data-a="go" data-v="${n[0]}" class="${n[0] === here ? 'on' : ''}" ${n[0] === here ? 'aria-current="page"' : ''}>${ico(n[3] || n[0])}${n[1]}</button>` : '<hr>').join('');
+  let g = ''; const items = nav().map(n => `${n[4] !== g ? `<p>${g = n[4]}</p>` : ''}<button data-a="go" data-v="${n[0]}" class="${n[0] === here ? 'on' : ''}" ${n[0] === here ? 'aria-current="page"' : ''}>${ico(n[3])}${n[1]}</button>`).join('');
   const main4 = ['desk', 'sell', 'members', 'classes', 'training'].filter(k => nav().some(n => n && n[0] === k)).slice(0, 4);
-  $('#root').innerHTML = `<div id="app"><aside class="side ${ui.menu ? 'open' : ''}"><img src="${LOGO()}" alt="Alpha Zone Fitness Center"><nav aria-label="Main">${items}</nav>
-    <div class="who"><b>${esc(me.name)}</b><br>${ROLE_NAMES[me.role]}${DEMO ? `<div style="margin-top:8px"><label class="f">Preview as<select data-c="role">${Object.entries(ROLE_NAMES).map(([k, l]) => `<option value="${k}" ${k === me.role ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>` : ` <button class="lk" style="width:auto;margin:0;display:block;padding:2px 0;min-height:0" data-a="logout">Sign out</button>`}</div></aside>
-    <main class="main">${p === 'sell' ? '' : banner()}${body}</main>
+  $('#root').innerHTML = `<div id="app"><aside class="side ${ui.menu ? 'open' : ''}"><img class="logo" src="${LOGO()}" alt="Alpha Zone Fitness Center"><nav aria-label="Main">${items}</nav>
+    <div class="who"><b>${esc(me.name)}</b><br>${ROLE_NAMES[me.role]}${DEMO ? `<div style="margin-top:8px"><label class="f">Preview as<select data-c="role">${Object.entries(ROLE_NAMES).map(([k, l]) => `<option value="${k}" ${k === me.role ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>` : ` <button class="lk" data-a="logout">Sign out</button>`}</div></aside>
+    <header class="top"><img class="logo" src="${LOGO()}" alt="Alpha Zone"><button class="seek" data-a="seek">${ico('search')}<span>Search anything</span><kbd>Ctrl K</kbd></button><div class="end"><span class="live ${online ? '' : 'off'}">${DEMO ? 'Demo' : online ? 'Connected' : 'Offline'}</span><span class="clk">${clockT(Date.now())}</span></div></header>
+    <main class="main ${fresh ? 'enter' : ''}">${p === 'sell' ? '' : banner()}${body}</main>
     <div class="tabs" role="navigation">${main4.map(k => { const n = NAV.find(x => x && x[0] === k); return `<button data-a="go" data-v="${k}" class="${here === k && !ui.menu ? 'on' : ''}">${ico(n[3] || k)}${n[1]}</button>`; }).join('')}<button data-a="menu" class="${ui.menu ? 'on' : ''}" aria-expanded="${ui.menu}">${ico('more')}More</button></div></div>`;
   if (keep) { const e = $(`[data-i="${keep[0]}"]`); if (e) { e.focus(); try { e.setSelectionRange(keep[1], keep[2]); } catch {} } }
   if (top) { $('.main').scrollTop = top[0]; if (innerWidth <= 820) scrollTo(0, top[1]); if ($('.shop')) $('.shop').scrollTop = top[2] || 0; if ($('.cart')) $('.cart').scrollTop = top[3] || 0; } else scrollTo(0, 0);
+  if (fresh && ['home', 'reports'].includes(p)) countUp();
 }
+/* Numbers roll up when a page opens */
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const E = [...document.querySelectorAll('.main .figs b,.dial .n')].map(e => { const m = e.textContent.match(/^(\D*)([\d,]+)$/); return m && { e, end: e.textContent, pre: m[1], n: +m[2].replace(/,/g, '') }; }).filter(x => x && x.n > 3), t0 = performance.now();
+  const f = t => { const k = Math.min(1, Math.max(0, t - t0) / 600), z = 1 - (1 - k) ** 3; for (const x of E) x.e.textContent = k < 1 ? x.pre + Math.round(x.n * z).toLocaleString('en-US') : x.end; if (k < 1) requestAnimationFrame(f); };
+  if (E.length) requestAnimationFrame(f);
+}
+/* The day drawn as a weight plate: one ray per hour, longer when busier */
+function dial() {
+  const n = hereNow().length, h0 = new Date().getHours(), from = Date.now() - 30 * 864e5, H = Array(18).fill(0);
+  for (const c of all('checkins')) if (c.at > from) { const h = new Date(c.at).getHours() - 5; if (h >= 0 && h < 18) H[h]++; }
+  const max = Math.max(1, ...H), top = H.indexOf(max) + 5, name = h => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`, pt = (r, a) => [r * Math.sin(a), -r * Math.cos(a)].map(v => v.toFixed(1)).join(' ');
+  const A = i => (-127.5 + i * 15) * Math.PI / 180;
+  return `<div class="dial"><svg viewBox="-165 -158 330 280" role="img" aria-label="${n} people in the gym now. Usually busiest at ${name(top)}."><defs><radialGradient id="dg"><stop offset="0" stop-color="#2b2b32"/><stop offset=".8" stop-color="#121215"/><stop offset="1" stop-color="#3b3b44"/></radialGradient></defs><circle r="84" fill="url(#dg)" stroke="#ffffff55"/><circle r="74" fill="none" stroke="#e21f2a" stroke-width="2.5" opacity=".85"/>
+    ${H.map((v, i) => { const now = i + 5 === h0; return `<path class="ray" style="--n:${i}" d="M${pt(94, A(i))}L${pt(97 + v / max * 38, A(i))}" stroke="${now ? '#ff3640' : '#e4e6ea'}" stroke-opacity="${now ? 1 : (.32 + v / max * .55).toFixed(2)}" stroke-width="13" stroke-linecap="round"/>`; }).join('')}
+    ${[1, 4, 7, 10, 13, 16].map(i => { const [x, y] = pt(153, A(i)).split(' '); return `<text x="${x}" y="${+y + 4}">${(i + 5) % 12 || 12}${i + 5 < 12 ? 'am' : 'pm'}</text>`; }).join('')}
+    <text class="n" y="16">${n}</text><text class="t" y="40">in the gym now</text></svg><p class="soft">${max > 1 ? `Usually busiest around <b style="color:#fff">${name(top)}</b>` : 'Busy hours appear here as people check in'}</p></div>`;
+}
+const hello = () => { const h = new Date().getHours(); return `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, ${esc(me.name.split(' ')[0])}`; };
+const quick = a => `<div class="quick">${a.map(([i, l, f, v]) => `<button data-a="${f}" data-v="${v || ''}"><i>${ico(i)}</i>${l}</button>`).join('')}</div>`;
 function banner() {
   if (SITE) return `<div class="note"><span>Demo with made-up members and sales. Your changes stay on this device until tomorrow.</span><button class="lk" data-a="resetDemo">Start over</button></div>`;
   if (DEMO) return '<div class="note">Preview with made-up members and sales. Try anything: it resets when you reload.</div>';
@@ -57,33 +79,33 @@ const PAGES = {
     const d14 = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)), byDay = new Map(); pays.forEach(p => { const k = day(p.at); byDay.set(k, (byDay.get(k) || 0) + p.amount); });
     const bd = ms.filter(m => m.dob && m.dob.slice(5) === t.slice(5));
     const todo = [...low.map(p => ['stock', `${p.name}: ${stock(p.id)} left`, 'Stock']), ...serv.map(e => ['equipment', `${e.name}: ${e.status === 'ok' ? `service due ${nice(e.next)}` : 'out of order'}`, 'Equipment']), ...calls.map(l => ['leads', `Call ${l.name} back`, 'Enquiries']), ...bd.map(m => ['member/' + m.id, `${m.name} has a birthday today`, 'Open'])];
-    return head('Today', `<span class="soft">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`) +
-      figs([[money(got), 'money in today'], [hereNow().length, 'in the gym now'], [all('checkins').filter(c => day(c.at) === t).length, 'check-ins today'], [active.length, 'active members'], [money(sum(debt, x => x[1])), 'owed by members', debt.length ? 'red' : '']]) +
-      `<div class="two"><div class="stack"><section class="pane"><h2>Money in, last 14 days</h2>${chart(d14.map(d => [dt(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), r2(byDay.get(d) || 0), d === t]), money, innerWidth < 820 ? 4 : 2)}</section>
-      <section class="pane"><h2>Needs attention</h2><div class="list">${todo.slice(0, 8).map(([p, l, b]) => `<div><span class="grow">${esc(l)}</span>${btn(b, 'go', p, 'line sm')}</div>`).join('') || empty('All clear.')}</div></section></div>
+    return head(hello(), `<span class="soft">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`) +
+      quick([['desk', 'Check in', 'go', 'desk'], ['sell', 'New sale', 'go', 'sell'], ['add', 'Add member', 'addMember'], ['reports', 'See reports', 'go', 'reports']]) +
+      `<div class="two" style="grid-template-columns:${innerWidth > 1000 ? '340px minmax(0,1fr)' : 'minmax(0,1fr)'};align-items:stretch;margin-bottom:16px"><section class="pane">${dial()}</section><div class="stack" style="grid-template-rows:auto 1fr">${figs([[money(got), 'money in today'], [all('checkins').filter(c => day(c.at) === t).length, 'check-ins today'], [active.length, 'active members'], [money(sum(debt, x => x[1])), 'owed by members', debt.length ? 'red' : '']])}<section class="pane"><h2>Money in, last 14 days</h2>${chart(d14.map(d => [dt(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), r2(byDay.get(d) || 0), d === t]), money, innerWidth < 820 ? 4 : 2)}</section></div></div>
+      <div class="two"><div class="stack"><section class="pane"><h2>Needs attention</h2><div class="list">${todo.slice(0, 8).map(([p, l, b]) => `<div><span class="grow">${esc(l)}</span>${btn(b, 'go', p, 'line sm')}</div>`).join('') || empty('All clear.')}</div></section></div>
       <div class="stack"><section class="pane"><h2>Ending soon</h2><div class="list">${soon.slice(0, 7).map(([m, s]) => `<div>${plate(m.id, m.name)}<span class="grow"><button class="lk" data-a="go" data-v="member/${m.id}">${esc(m.name)}</button><br><span class="small soft">${esc(s.label)}</span></span>${remind(m, s)}</div>`).join('') || empty('No memberships end this week.')}</div></section>
       <section class="pane"><h2>Payments due</h2><div class="list">${debt.slice(0, 6).map(([m, d]) => `<div><span class="grow"><button class="lk" data-a="go" data-v="member/${m.id}">${esc(m.name)}</button></span><b class="num">${money(d)}</b>${btn('Collect', 'collect', m.id, 'line sm')}</div>`).join('') || empty('Nobody owes anything.')}</div></section></div></div>`;
   },
 
   desk() {
     const h = hereNow(), hits = findMember(ui.q), R = ui.result;
-    let res = '';
+    let res = ''; const now = R?.now ? ' fresh' : ''; if (R) R.now = false;
     if (R) {
-      if (R.kind === 'unknown') res = `<div class="result no"><span class="plate xl">?</span><div class="stack gap8"><h2>Card not recognised</h2><p>Search by name or phone number instead.</p></div></div>`;
+      if (R.kind === 'unknown') res = `<div class="result no${now}"><span class="halo"><span class="plate xl" style="--p:#ff3640">?</span></span><div class="stack gap8"><h2>Card not recognised</h2><p>Search by name or phone number instead.</p></div></div>`;
       else {
         const m = get('members', R.m.id) || R.m, s = stat(m.id), d = owes(m.id);
         const title = R.kind === 'out' ? `Goodbye, ${esc(m.name.split(' ')[0])}` : R.kind === 'no' ? `${esc(m.name)} cannot enter` : `Welcome, ${esc(m.name)}`;
-        res = `<div class="result ${R.kind === 'no' ? 'no' : R.kind === 'out' ? 'out' : ''}" role="status">${plate(m.id, m.name, 'xl')}<div class="stack gap8" style="width:100%"><h2>${title}</h2>
+        res = `<div class="result ${R.kind === 'no' ? 'no' : R.kind === 'out' ? 'out' : ''}${now}" role="status"><span class="halo">${plate(m.id, m.name, 'xl')}</span><div class="stack gap8" style="width:100%"><h2>${title}</h2>
           <p class="b">${R.kind === 'out' ? `Trained for ${Math.floor(R.mins / 60) ? Math.floor(R.mins / 60) + ' h ' : ''}${R.mins % 60} min` : `${esc(s.sub?.planName || '')} ${tag(s)}`}</p>
           ${R.kind === 'in' && s.days ? bar(s.days) : ''}${R.forced ? '<p class="red b">Let in without a valid membership. This is recorded.</p>' : ''}
           ${d > 0 ? `<p class="red b">Owes ${money(d)}</p>` : ''}
           <div class="row">${R.kind === 'no' ? btn('Sell membership', 'sellTo', m.id, 'go') + (s.s === 'frozen' && boss() ? btn('Unfreeze', 'unfreeze', s.sub.id) : '') + btn('Let in anyway', 'force', m.id, 'line') : s.s === 'soon' ? btn('Renew now', 'sellTo', m.id, 'go') : ''}${d > 0 ? btn('Collect payment', 'collect', m.id, 'line') : ''}${btn('Open profile', 'go', 'member/' + m.id, 'line')}</div></div></div>`;
       }
     }
-    return head('Check in', `<b>${h.length} in the gym now</b>`) + `<div class="stack"><section class="gate"><div class="in"><input data-i="q" id="gate" value="${esc(ui.q)}" placeholder="Scan card, or type name, number or phone" aria-label="Find member to check in" autocomplete="off">${btn(ico('cam') + 'Scan', 'scanIn', '', 'line')}</div>
+    return head('Check in', `<b>${h.length} in the gym now</b>`) + `<div class="stack"><section class="gate"><h2>Who is coming in?</h2><div class="in"><input data-i="q" id="gate" value="${esc(ui.q)}" placeholder="Scan card, or type name, number or phone" aria-label="Find member to check in" autocomplete="off">${btn(ico('cam') + 'Scan card', 'scanIn')}</div>
       ${ui.q && !ui.q.toLowerCase().startsWith('az:') ? `<div class="hits">${hits.map(m => `<button class="item" data-a="checkin" data-v="${m.id}">${plate(m.id, m.name)}<span class="grow"><b>${esc(m.name)}</b><br><span class="small soft">${m.no} ${esc(m.phone)}</span></span>${tag(stat(m.id))}</button>`).join('') || empty('No member matches.', btn('Add new member', 'addMember', ui.q))}</div>` : ''}</section>${res}
       <div class="two"><section class="pane"><h2>In the gym now</h2><div class="list">${h.map(c => `<div>${plate(c.member, c.name)}<span class="grow"><b>${esc(c.name)}</b><br><span class="small soft">Since ${clockT(c.at)}</span></span>${btn('Check out', 'checkout', c.id, 'line sm')}</div>`).join('') || empty('Nobody is checked in yet.')}</div></section>
-      <section class="pane"><h2>Classes today</h2><div class="list">${all('classes').filter(c => +c.day === new Date().getDay()).sort((a, b) => a.time < b.time ? -1 : 1).map(c => `<button class="item" data-a="class" data-v="${c.id}:${day()}"><b class="num">${c.time}</b><span class="grow">${esc(c.name)}<br><span class="small soft">${esc(userName(c.trainer))}</span></span><span class="tag">${booked(c.id, day()).length} of ${c.cap}</span></button>`).join('') || empty('No classes today.')}</div></section></div></div>`;
+      <div class="stack"><section class="pane">${dial()}</section><section class="pane"><h2>Classes today</h2><div class="list">${all('classes').filter(c => +c.day === new Date().getDay()).sort((a, b) => a.time < b.time ? -1 : 1).map(c => `<button class="item" data-a="class" data-v="${c.id}:${day()}"><b class="num">${c.time}</b><span class="grow">${esc(c.name)}<br><span class="small soft">${esc(userName(c.trainer))}</span></span><span class="tag">${booked(c.id, day()).length} of ${c.cap}</span></button>`).join('') || empty('No classes today.')}</div></section></div></div></div>`;
   },
 
   sell() {
@@ -91,17 +113,18 @@ const PAGES = {
     const cats = [...new Set(prods.map(p => p.cat || 'Other'))].sort(), q = ui.sq.toLowerCase();
     const showPlans = ['all', 'plans'].includes(ui.cat), P = plans.filter(p => showPlans && p.name.toLowerCase().includes(q)), G = prods.filter(p => ui.cat !== 'plans' && (ui.cat === 'all' || (p.cat || 'Other') === ui.cat) && (p.name.toLowerCase().includes(q) || p.code === ui.sq));
     if (ui.cat !== 'all' && ui.cat !== 'plans' && !cats.includes(ui.cat)) ui.cat = 'all';
+    const has = id => { const q = cart.items.find(i => i.ref === id)?.qty; return q ? `<span class="has ${ui.bump === id ? 'bump' : ''}">${q}</span>` : ''; };
     const t = totals(), m = get('members', cart.member), n = sum(cart.items, i => i.qty);
     return `<div class="sell"><div class="shop">${banner()}${head('Sell', sh ? '' : `<span class="tag warn">Cash drawer is closed</span>${btn('Open drawer', 'openShift', '', 'sm')}`)}
       <div class="row" style="margin-bottom:12px">${search('sq', 'Search or scan a barcode')}${btn(ico('cam') + 'Scan', 'scanSell', '', 'line')}</div>
       ${picks('cat', [['all', 'All'], ['plans', 'Memberships'], ...cats.map(c => [c, esc(c)])])}
-      <div class="goods">${P.map(p => `<button data-a="add" data-v="plan:${p.id}" style="--p:${PLATES[p.color] || PLATES.grey}"><b>${esc(p.name)}</b><span class="small soft">${planLength(p)}</span><span class="b num">${money(p.price)}</span></button>`).join('')}${G.map(p => { const s = stock(p.id); return `<button data-a="add" data-v="product:${p.id}" ${p.track && s <= 0 ? 'disabled' : ''}><b>${esc(p.name)}</b>${p.track ? `<span class="small ${s <= (p.min || 0) ? 'red b' : 'soft'}">${s > 0 ? s + ' in stock' : 'Sold out'}</span>` : ''}<span class="b num">${money(p.price)}</span></button>`; }).join('')}</div>
+      <div class="goods">${P.map(p => `<button data-a="add" data-v="plan:${p.id}" style="--p:${PLATES[p.color] || PLATES.grey}">${plateArt(PLATES[p.color] || PLATES.grey, p.kind === 'pt' ? p.sessions : p.kind === 'day' ? '1' : p.visits || p.months || p.days)}${has(p.id)}<b>${esc(p.name)}</b><span class="small soft">${{ gym: 'Membership', pt: 'Personal training', day: 'One visit' }[p.kind]}${p.kind === 'gym' && !p.name.includes(planLength(p)) ? `, ${planLength(p)}` : ''}</span><span class="price num">${money(p.price)}</span></button>`).join('')}${G.map(p => { const s = stock(p.id); return `<button data-a="add" data-v="product:${p.id}" ${p.track && s <= 0 ? 'disabled' : ''}>${art(p.cat)}${has(p.id)}<b>${esc(p.name)}</b>${p.track ? `<span class="small ${s <= (p.min || 0) ? 'red b' : 'soft'}">${s > 0 ? s + ' in stock' : 'Sold out'}</span>` : ''}<span class="price num">${money(p.price)}</span></button>`; }).join('')}</div>
       ${P.length + G.length ? '' : empty(plans.length + prods.length ? 'Nothing matches.' : 'Add your membership plans and products first.', boss() ? btn('Add a plan', 'editPlan') + ' ' + btn('Add a product', 'editProduct', '', 'line') : '')}
       ${n ? `<button class="btn go big cartbar" data-a="cart"><span>${n} item${n > 1 ? 's' : ''}</span><span>${money(t.total)}</span></button>` : ''}</div>
       <aside class="cart ${ui.cartOpen ? 'open' : ''}" aria-label="Current sale"><div class="row sp"><h2>Current sale</h2><button class="lk cartclose" data-a="cart" ${innerWidth > 820 ? 'hidden' : ''}>Back to items</button></div>
       <div style="margin-top:10px">${m ? `<div class="row">${plate(m.id, m.name)}<span class="grow"><b>${esc(m.name)}</b><br><span class="small soft">${m.no}, ${esc(stat(m.id).label)}</span></span><button class="lk" data-a="unpick">Remove</button></div>` : `<div class="row tight">${btn('Choose member', 'pick', '', 'line sm')}${btn('New member', 'addMember', '', 'line sm')}</div><p class="small soft" style="margin-top:6px">Leave empty for a walk-in customer.</p>`}</div>
-      <div class="lines">${cart.items.map((i, k) => `<div class="line"><div class="row sp"><b class="grow">${esc(i.name)}</b><b class="num">${money(i.price * i.qty)}</b></div>${i.kind === 'gym' && m ? `<span class="small soft">${nice(planStart(m.id, 'gym'))} to ${nice(planEnd(get('plans', i.ref), planStart(m.id, 'gym')))}</span>` : ''}<div class="row sp">${i.type === 'product' || i.kind === 'day' ? `<span class="qty"><button data-a="qty" data-v="${k}:-1" aria-label="One less">−</button><b class="num">${i.qty}</b><button data-a="qty" data-v="${k}:1" aria-label="One more">+</button></span>` : '<span></span>'}<button class="lk small" data-a="qty" data-v="${k}:0">Remove</button></div></div>`).join('') || empty('<span class="soft">Tap an item to start.</span>', held.length ? btn(`Bring back held sale (${held.length})`, 'unhold', '', 'line sm') : '')}</div>
-      ${cart.items.length ? `<div class="row tight" style="margin-bottom:8px"><label class="soft small" for="disc">Discount</label><input id="disc" data-i="disc" class="grow" style="max-width:110px;color:#000" type="number" min="0" inputmode="decimal" value="${esc(cart.disc)}"><span class="pick"><button data-a="dtype" class="${cart.dtype === '%' ? '' : 'on'}" style="color:${cart.dtype === '%' ? '#000' : '#fff;box-shadow:inset 0 0 0 1px #777'}">${cart.dtype === '%' ? '%' : esc(cfg().currency)}</button></span></div>` : ''}
+      <div class="lines">${cart.items.map((i, k) => `<div class="line"><div class="row sp"><b class="grow">${esc(i.name)}</b><b class="num">${money(i.price * i.qty)}</b></div>${i.kind === 'gym' && m ? `<span class="small soft">${nice(planStart(m.id, 'gym'))} to ${nice(planEnd(get('plans', i.ref), planStart(m.id, 'gym')))}</span>` : ''}<div class="row sp">${i.type === 'product' || i.kind === 'day' ? `<span class="qty"><button data-a="qty" data-v="${k}:-1" aria-label="One less">−</button><b class="num">${i.qty}</b><button data-a="qty" data-v="${k}:1" aria-label="One more">+</button></span>` : '<span></span>'}<button class="lk small" data-a="qty" data-v="${k}:0">Remove</button></div></div>`).join('') || empty('Tap an item to start the sale.', held.length ? btn(`Bring back held sale (${held.length})`, 'unhold', '', 'line sm') : '')}</div>
+      ${cart.items.length ? `<div class="row tight" style="margin-bottom:8px"><label class="soft small" for="disc">Discount</label><input id="disc" data-i="disc" class="grow" style="max-width:120px" type="number" min="0" inputmode="decimal" value="${esc(cart.disc)}"><span class="pick"><button data-a="dtype" class="on" title="Switch between percent and amount">${cart.dtype === '%' ? '%' : esc(cfg().currency)}</button></span></div>` : ''}
       <div class="sum soft"><span>Subtotal</span><span class="num">${money(t.sub)}</span></div>${t.disc ? `<div class="sum soft"><span>Discount</span><span class="num">−${money(t.disc)}</span></div>` : ''}${t.tax ? `<div class="sum soft"><span>${esc(cfg().taxName)} ${cfg().tax}%</span><span class="num">${money(t.tax)}</span></div>` : ''}
       <div class="sum tot"><span>Total</span><span class="num">${money(t.total)}</span></div>
       <button class="btn go big" style="margin-top:12px" data-a="pay" ${cart.items.length ? '' : 'disabled'}>Take payment</button>
@@ -198,7 +221,7 @@ const PAGES = {
 
   lockers() {
     const L = all('lockers').sort((a, b) => String(a.no).localeCompare(String(b.no), 'en', { numeric: true })), late = l => l.member && l.until && l.until < day();
-    return head('Lockers', boss() ? btn('Add lockers', 'addLockers', '', 'go') : '') + (L.length ? `<p class="soft" style="margin-bottom:12px">${L.filter(l => !l.member).length} of ${L.length} free. Black is in use, red is past its date.</p><div class="lock">${L.map(l => `<button data-a="locker" data-v="${l.id}" class="${late(l) ? 'late' : l.member ? 'used' : ''}"><b>${esc(l.no)}</b><span class="small">${l.member ? esc(get('members', l.member)?.name || 'In use') : 'Free'}</span></button>`).join('')}</div>` : empty('Add your lockers to give them to members.'));
+    return head('Lockers', boss() ? btn('Add lockers', 'addLockers', '', 'go') : '') + (L.length ? `<p class="soft" style="margin-bottom:12px">${L.filter(l => !l.member).length} of ${L.length} free. Solid is in use, red is past its date.</p><div class="lock">${L.map(l => `<button data-a="locker" data-v="${l.id}" class="${late(l) ? 'late' : l.member ? 'used' : ''}"><b>${esc(l.no)}</b><span class="small">${l.member ? esc(get('members', l.member)?.name || 'In use') : 'Free'}</span></button>`).join('')}</div>` : empty('Add your lockers to give them to members.'));
   },
 
   equipment() {
@@ -218,6 +241,7 @@ const PAGES = {
     return head('Settings') + `<div class="even">${o ? `<section class="pane"><div class="row sp"><h2>Gym details</h2>${btn('Edit', 'editSettings', '', 'line sm')}</div><dl class="list">${[['Name', c.gym], ['Phone', c.phone || 'Not set'], ['Address', c.address || 'Not set'], ['Currency', c.currency], [c.taxName, c.tax ? c.tax + '%' : 'None'], ['Receipt message', c.footer], ['Front desk discount limit', c.maxDisc + '%'], ['Warn before ending', c.soon + ' days']].map(([a, b]) => `<div><dt class="soft" style="width:150px;flex:none">${esc(a)}</dt><dd class="grow">${esc(b)}</dd></div>`).join('')}</dl></section>
       <section class="pane"><h2>Backup</h2><p style="margin:8px 0 12px">The server keeps a copy for each of the last 14 days used. Download your own copy every week and keep it somewhere safe.</p><div class="row">${btn('Download backup', 'backup')}${btn('Restore a backup', 'restore', '', 'line')}</div></section>` : ''}
       <section class="pane"><h2>Install on this device</h2><p style="margin:8px 0 12px">Puts Alpha Zone on the home screen or desktop with its own window.</p>${installEvt ? btn('Install app', 'install', '', 'go') : '<p class="soft small">Android and PC: open the browser menu and choose Install app. iPhone: tap Share, then Add to Home Screen.</p>'}</section>
+      <section class="pane"><h2>Sounds</h2><p style="margin:8px 0 12px">A short tone for each check-in and sale on this device.</p>${btn(quiet ? 'Turn sounds on' : 'Turn sounds off', 'sound', '', 'line')}</section>
       ${DEMO ? '' : `<section class="pane"><h2>My password</h2><p style="margin:8px 0 12px">Signed in as ${esc(me.username)}.</p>${btn('Change password', 'password', '', 'line')}</section>`}
       ${boss() ? `<section class="pane"><h2>Activity log</h2><p style="margin:8px 0 12px">Voided sales, price changes, refused entries let in, and sign-ins.</p>${btn('View log', 'audit', '', 'line')}</section>` : ''}</div>`;
   },
@@ -245,7 +269,7 @@ const receiptText = s => `${cfg().gym}\nReceipt ${s.no}, ${nice(day(s.at))}\n${s
 function showSale(id, done) {
   const s = get('sales', id); if (!s) return;
   const m = get('members', s.member), due = dueOf(s), given = by('payments', 'sale', id).reduce((t, p) => t + (p.given > p.amount ? p.given - p.amount : 0), 0);
-  modal(done ? 'Sale complete' : `Receipt ${s.no}`, `${done && given ? `<div class="figs"><div><b>${money(given)}</b><span>change to give</span></div></div>` : ''}${s.flag ? `<p class="note bad">${esc(s.flag)}</p>` : ''}${receipt(s)}${s.void ? `<p class="red b" style="margin-top:12px">Voided by ${esc(s.voidBy)}: ${esc(s.voidWhy)}</p>` : ''}`,
+  modal(done ? 'Sale complete' : `Receipt ${s.no}`, `${done ? '<div class="done"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6a44 44 0 110 88 44 44 0 010-88M30 52l14 14 27-31"/></svg></div>' : ''}${done && given ? `<div class="figs"><div><b>${money(given)}</b><span>change to give</span></div></div>` : ''}${s.flag ? `<p class="note bad">${esc(s.flag)}</p>` : ''}${receipt(s)}${s.void ? `<p class="red b" style="margin-top:12px">Voided by ${esc(s.voidBy)}: ${esc(s.voidWhy)}</p>` : ''}`,
     `${boss() && !s.void && !done ? btn('Void', 'voidSale', id, 'line red') : ''}${m?.phone ? `<a class="btn line" target="_blank" rel="noopener" href="${esc(wa(m.phone, receiptText(s)))}">WhatsApp</a>` : ''}${due > 0 ? btn('Collect', 'collectSale', id, 'line') : ''}${btn('Print', 'print', id, done ? 'line' : '')}${done ? btn('Next customer', 'close', '', 'go') : ''}`);
 }
 function needDrawer() { if (myShift()) return true; ACT.openShift(); toast('Open the cash drawer first.', true); return false; }
@@ -259,7 +283,7 @@ function payBox(title, total, partial, done) {
     $('.body', v).innerHTML = `<div class="stack"><div class="figs" style="margin:0"><div><b class="red">${money(l)}</b><span>${pays.length ? 'left to pay' : 'to pay'}</span></div></div>
       ${pays.length ? `<div class="list">${pays.map((p, i) => `<div><span class="grow">${METHODS[p.method]}</span><b class="num">${money(p.amount)}</b><button class="lk" data-x="${i}">Remove</button></div>`).join('')}</div>` : ''}
       ${l > 0 ? `<label class="f" for="amt">Amount received<input id="amt" type="number" min="0" step="any" inputmode="decimal" value="${l}"></label><div class="pick">${[...new Set([l, ...[100, 500, 1000, 5000].map(n => Math.ceil(l / n) * n)])].slice(0, 5).map(n => `<button type="button" data-n="${n}">${money(n)}</button>`).join('')}</div>
-      <div class="pay">${Object.entries(METHODS).map(([k, n]) => `<button type="button" class="btn big ${k === 'cash' ? '' : 'line'}" data-m="${k}">${n}</button>`).join('')}</div>${partial && !(l > 0 && total === 0) ? `<button type="button" class="btn line" data-later>${pays.length ? `Finish, ${money(l)} to pay later` : 'Pay everything later'}</button>` : ''}` : ''}<p class="red b" role="alert"></p></div>`;
+      <div class="pay">${Object.entries(METHODS).map(([k, n]) => `<button type="button" class="btn big ${k === 'cash' ? '' : 'line'}" data-m="${k}">${ico(k)}${n}</button>`).join('')}</div>${partial && !(l > 0 && total === 0) ? `<button type="button" class="btn line" data-later>${pays.length ? `Finish, ${money(l)} to pay later` : 'Pay everything later'}</button>` : ''}` : ''}<p class="red b" role="alert"></p></div>`;
     const a = $('#amt', v); if (a && innerWidth > 820) { a.focus(); a.select(); }
   };
   const finish = () => { closeModal(v); done(pays); };
@@ -292,7 +316,7 @@ function completeSale(pays) {
     put('subs', null, { member: m.id, plan: p.id, planName: p.name, kind: p.kind, color: p.color, start, end: planEnd(p.kind === 'pt' && !p.months && !p.days ? { months: 3 } : p, start), visits: p.visits || 0, sessions: p.sessions || 0, value: i.price, sale: id, at, trainer: m.trainer || '' });
   }
   cart = newCart(); ui.cartOpen = false; ui.sq = '';
-  render(); showSale(id, true);
+  chime(true); render(); showSale(id, true);
 }
 function memberPicker(done) {
   const v = modal('Choose member', '<input placeholder="Name, number or phone" aria-label="Find member" autocomplete="off"><div class="hits"></div>'), i = $('input', v);
@@ -302,18 +326,37 @@ function memberPicker(done) {
   i.onkeydown = e => { if (e.key === 'Enter') { const m = findMember(i.value)[0]; if (m) { closeModal(v); done(m.id); } } };
 }
 const memberFields = () => [{ k: 'name', l: 'Full name', req: 1, w: 1 }, { k: 'phone', l: 'Phone', t: 'tel', hint: 'Used for WhatsApp reminders' }, { k: 'email', l: 'Email', t: 'email' }, { k: 'nic', l: 'NIC number' }, { k: 'dob', l: 'Birthday', t: 'date' }, { k: 'gender', l: 'Gender', t: 'select', opts: [['', 'Not set'], ['Male', 'Male'], ['Female', 'Female'], ['Other', 'Other']] }, { k: 'trainer', l: 'Trainer', t: 'select', opts: [['', 'None'], ...trainers().map(t => [t.id, t.name])] }, { k: 'address', l: 'Address', w: 1 }, { k: 'emergency', l: 'Emergency contact', hint: 'Name and phone' }, { k: 'goal', l: 'Goal' }, { k: 'health', l: 'Health notes', t: 'area', hint: 'Injuries or conditions a trainer must know. All staff can see this.' }, { k: 'notes', l: 'Notes', t: 'area' }];
-const doScan = code => { ui.q = ''; const m = /^az:/i.test(code) ? findMember(code)[0] : null; ui.result = m ? checkIn(m.id) : { kind: 'unknown' }; go('desk'); };
+const show = r => { r.now = true; ui.result = r; chime(r.kind === 'in' || r.kind === 'out'); };
+const doScan = code => { ui.q = ''; const m = /^az:/i.test(code) ? findMember(code)[0] : null; show(m ? checkIn(m.id) : { kind: 'unknown' }); go('desk'); };
 const addItem = (type, ref) => {
   const x = get(type === 'plan' ? 'plans' : 'products', ref); if (!x) return;
   const i = cart.items.find(i => i.ref === ref), single = type === 'plan' && x.kind !== 'day';
   if (x.track && stock(ref) < (i?.qty || 0) + 1) return toast(`Only ${stock(ref)} in stock.`, true);
   if (i) { if (single) return toast('That plan is already in the sale.'); i.qty++; }
   else cart.items.push({ type, ref, name: x.name, price: x.price, qty: 1, ...(type === 'plan' ? { kind: x.kind } : { cat: x.cat || 'Other', cost: x.cost || 0 }) });
-  render();
+  ui.bump = ref; render(); ui.bump = '';
 };
 
 /* ---------- actions ---------- */
 const ACT = {
+  sound() { quiet = !quiet; try { localStorage.azQuiet = quiet ? '1' : '0'; } catch {} chime(true); render(); },
+  /* One box that finds members, items, pages and common jobs */
+  seek() {
+    if (modals.some(m => m.classList.contains('seeker'))) return;
+    const v = modal('Search', '<input type="search" placeholder="Member, product, page or job" aria-label="Search anything" autocomplete="off"><div class="res"></div>'); v.classList.add('seeker');
+    const i = $('input', v); let at = 0, L = [];
+    const jobs = [...(sells() ? [['add', 'Add member', () => ACT.addMember()], ['sell', 'New sale', () => ACT.go('sell')], ['expenses', 'Add expense', () => ACT.editExpense()], ['leads', 'Add enquiry', () => ACT.editLead()]] : []), ...nav().map(n => [n[3], `Go to ${n[1]}`, () => ACT.go(n[0])])];
+    const draw = () => {
+      const q = i.value.trim().toLowerCase();
+      L = [...(q ? findMember(q).slice(0, 6).map(m => ({ h: `${plate(m.id, m.name)}<span class="grow"><b>${esc(m.name)}</b><br><span class="small soft">${m.no} ${esc(m.phone)}</span></span>${tag(stat(m.id))}`, f: () => ACT.member(m.id) })) : []), ...(q && sells() ? all('products').filter(p => !p.off && p.name.toLowerCase().includes(q)).slice(0, 4).map(p => ({ h: `${ico('stock')}<b class="grow">Sell ${esc(p.name)}</b><span class="num">${money(p.price)}</span>`, f: () => { ACT.go('sell'); addItem('product', p.id); } })) : []), ...jobs.filter(j => !q || j[1].toLowerCase().includes(q)).slice(0, q ? 5 : 8).map(j => ({ h: `${ico(j[0])}<b class="grow">${j[1]}</b>`, f: j[2] }))];
+      at = Math.min(at, Math.max(0, L.length - 1));
+      $('.res', v).innerHTML = L.map((x, k) => `<button type="button" class="item ${k === at ? 'sel' : ''}" data-k="${k}">${x.h}</button>`).join('') || empty('Nothing found. Try part of a name or phone number.');
+    };
+    const pickOne = k => { const x = L[k]; if (x) { v._back = null; closeModal(v); x.f(); } };
+    i.oninput = () => { at = 0; draw(); }; draw(); i.focus();
+    i.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : L.length - 1)) % (L.length || 1); draw(); $('.sel', v)?.scrollIntoView({ block: 'nearest' }); } if (e.key === 'Enter') { e.preventDefault(); pickOne(at); } };
+    v.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) pickOne(+b.dataset.k); else if (e.target === v) closeModal(v); });
+  },
   async resetDemo() { if (await ask('Start over?', 'This removes your changes and brings back the sample data.', 'Start over')) { clearTimeout(saveT); await box.run('readwrite', s => s.delete('demo')).catch(() => {}); cart = newCart(); location.reload(); } },
   go(v) { ui.menu = false; ui.cartOpen = false; if (page()[0] !== v) { ui.sq = ''; ui.result = null; ui.q = ''; } go(v); if (v === 'desk' && innerWidth > 820) setTimeout(() => $('#gate')?.focus(), 30); },
   menu() { ui.menu = !ui.menu; render(); }, close(v, el) { closeModal(modals.find(m => m.contains(el))); }, set(v) { const i = v.indexOf(':'); ui[v.slice(0, i)] = v.slice(i + 1); render(); },
@@ -321,8 +364,8 @@ const ACT = {
   async logout() { if (queue.length) { await sync(); if (queue.length) return toast('Some changes are not sent yet. Connect to the internet before signing out.', true); } await api('logout').catch(() => {}); me = null; await wipeLocal(); location.hash = ''; start(); },
 
   /* check in */
-  checkin(v) { ui.q = ''; ui.result = checkIn(v); render(); $('#gate')?.focus({ preventScroll: true }); }, deskIn(v) { ui.result = checkIn(v); go('desk'); },
-  async force(v) { if (await ask('Let in anyway?', 'This is recorded with your name.', 'Let in')) { ui.result = checkIn(v, true); render(); } },
+  checkin(v) { ui.q = ''; show(checkIn(v)); render(); $('#gate')?.focus({ preventScroll: true }); }, deskIn(v) { show(checkIn(v)); go('desk'); },
+  async force(v) { if (await ask('Let in anyway?', 'This is recorded with your name.', 'Let in')) { show(checkIn(v, true)); render(); } },
   checkout(v) { const c = get('checkins', v); put('checkins', v, { out: Date.now() }); toast(`${c.name} checked out.`); render(); }, scanIn() { scan(doScan); },
 
   /* sell */
@@ -435,8 +478,9 @@ document.addEventListener('input', e => {
   if (k === 'q') ui.result = null;
   clearTimeout(ui.t); ui.t = setTimeout(render, k === 'disc' ? 350 : 90);
 });
-document.addEventListener('change', e => { const k = e.target.dataset.c; if (k === 'role') { me = users.find(u => u.role === e.target.value); cart = newCart(); version++; go(nav().find(Boolean)[0]); render(); } else if (k) { ui[k] = e.target.value; render(); } });
+document.addEventListener('change', e => { const k = e.target.dataset.c; if (k === 'role') { me = users.find(u => u.role === e.target.value); cart = newCart(); version++; go(nav()[0][0]); render(); } else if (k) { ui[k] = e.target.value; render(); } });
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && me) { e.preventDefault(); return ACT.seek(); }
   if (e.key === 'Escape' && modals.length) return closeModal();
   if (e.key === 'Enter' && e.target.matches?.('tr[data-a]')) return e.target.click();
   if (e.key === 'Enter' && e.target.dataset?.i === 'q') { clearTimeout(ui.t); const v = e.target.value.trim(); if (/^az:/i.test(v)) return doScan(v); const m = findMember(v)[0]; if (m) ACT.checkin(m.id); }
@@ -476,6 +520,14 @@ async function start() {
     door(false); $('[role=alert]').textContent = e.message;
   }
 }
-setInterval(() => { if (!document.hidden) sync(); }, 5000);
+setInterval(() => { if (!document.hidden) sync(); const c = $('.clk'); if (c) c.textContent = clockT(Date.now()); }, 5000);
+/* Launch animation, once each time the app is opened */
+function launch() {
+  try { if (sessionStorage.azSeen) return; sessionStorage.azSeen = 1; } catch { return; }
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const d = document.createElement('button'); d.className = 'launch'; d.setAttribute('aria-label', 'Skip intro');
+  d.innerHTML = `<img src="${LOGO()}" alt="">${bar(75)}`; d.onclick = () => d.remove(); document.body.append(d); setTimeout(() => d.remove(), 2200);
+}
+launch();
 if ((!DEMO || SITE) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 start();
